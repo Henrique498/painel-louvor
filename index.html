@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Louvor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topo">
+  <h1>Igreja Paz e Vida · Louvor</h1>
+  <button class="pequeno" id="abrirCfg">Configurações</button>
+</header>
+
+<div class="card" id="cfg" hidden>
+  <p class="titulo">Conexão com o Holyrics</p>
+  <p class="tom">O token fica salvo só neste navegador. Abra este painel no PC onde o Holyrics está.</p>
+  <label>Token<input id="token" type="password" autocomplete="off"></label>
+  <label>Porta<input id="porta" type="number" value="8091"></label>
+  <p><button class="pequeno" id="salvarCfg">Salvar</button></p>
+</div>
+
+<div class="card">
+  <p id="nome">Conectando…</p>
+  <p id="slide"></p>
+  <div class="barra"><div id="progresso"></div></div>
+</div>
+
+<div class="controles">
+  <button id="anterior">Anterior</button>
+  <button id="proximo">Próximo slide</button>
+</div>
+
+<div class="card">
+  <p class="titulo">Escala do culto</p>
+  <textarea id="texto" placeholder="Cole aqui o texto copiado do LouveApp"></textarea>
+  <p><button class="pequeno" id="ler">Ler escala</button></p>
+  <div id="faltam" hidden>
+    <p class="titulo falta">Faltam no Holyrics</p>
+    <p class="tom">Procure no Holyrics com Ctrl+Shift+H, importe e toque em Ler escala de novo.</p>
+    <div id="faltamLista"></div>
+  </div>
+  <div id="lista"></div>
+  <p id="acoes" hidden><button class="pequeno" id="addtudo">Adicionar tudo à playlist</button></p>
+</div>
+
+<div id="aviso" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
