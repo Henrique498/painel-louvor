@@ -241,6 +241,26 @@ body {
   transition: width 0.2s ease;
 }
 
+/* Banner de fim de slides */
+.end-banner {
+  margin-top: 14px;
+  padding: 12px;
+  background: rgba(229, 169, 26, 0.09);
+  border: 1px solid rgba(229, 169, 26, 0.45);
+  border-radius: 8px;
+}
+
+.end-banner p {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #f7d277;
+}
+
+.btn-full {
+  width: 100%;
+}
+
 /* Botões de slide */
 .deck-controls {
   display: grid;
@@ -315,7 +335,7 @@ input:focus-visible {
 }
 
 .btn-outline-gold:hover {
-  background: rgba(229, 169, 26, 0.12);
+  background: rgba(229, 169, 26, 0.14);
 }
 
 .btn-prev {
