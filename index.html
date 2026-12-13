@@ -69,9 +69,11 @@
 
         <div id="fimBox" class="end-banner" hidden>
           <p id="fimTexto">Você chegou ao último slide desta música.</p>
-          <button type="button" class="btn btn-outline-gold btn-full" id="voltarInicio">
-            ↺ Voltar ao 1º slide
-          </button>
+          <div class="end-actions">
+            <button type="button" class="btn btn-outline-gold btn-full" id="voltarInicio">
+              ↺ Voltar ao 1º slide
+            </button>
+          </div>
         </div>
       </div>
 
@@ -83,6 +85,16 @@
         <button type="button" class="btn btn-next" id="proximo">
           <span>Próximo slide</span>
           <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div id="filaBox" class="panel panel-queue" hidden>
+        <div class="queue-info">
+          <span class="queue-kicker" id="filaPosicao">Próxima da escala</span>
+          <strong id="proximaNome">—</strong>
+        </div>
+        <button type="button" class="btn btn-secondary btn-full" id="proximaMusica">
+          Próxima música →
         </button>
       </div>
     </section>
