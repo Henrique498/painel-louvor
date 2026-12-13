@@ -59,12 +59,19 @@
       <div class="panel panel-live">
         <div class="live-meta">
           <span class="live-dot" aria-hidden="true"></span>
-          <span class="live-label">No telão agora</span>
+          <span class="live-label" id="liveStatus">No telão agora</span>
         </div>
         <h2 id="nome">Conectando…</h2>
         <p id="slide" class="slide-counter"></p>
         <div class="progress-track" aria-hidden="true">
           <div id="progresso"></div>
+        </div>
+
+        <div id="fimBox" class="end-banner" hidden>
+          <p id="fimTexto">Você chegou ao último slide desta música.</p>
+          <button type="button" class="btn btn-outline-gold btn-full" id="voltarInicio">
+            ↺ Voltar ao 1º slide
+          </button>
         </div>
       </div>
 
