@@ -257,6 +257,12 @@ body {
   color: #f7d277;
 }
 
+.end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .btn-full {
   width: 100%;
 }
@@ -266,6 +272,36 @@ body {
   display: grid;
   grid-template-columns: 1fr 1.65fr;
   gap: 10px;
+}
+
+/* Cartão de próxima música da escala */
+.panel-queue {
+  padding: 14px 16px;
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.queue-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.queue-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+#proximaNome {
+  font-size: 0.98rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 button {
@@ -452,6 +488,13 @@ textarea::placeholder {
 
 .musica:last-child {
   padding-bottom: 0;
+}
+
+.musica.ativa {
+  background: rgba(15, 69, 146, 0.16);
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 8px;
 }
 
 .titulo {
