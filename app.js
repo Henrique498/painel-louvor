@@ -10,9 +10,10 @@ function salvarCfg(c){
 }
 let cfg = lerCfg();
 
-// estado atual da apresentação para controle de fim de slides
+// estado atual da apresentação e fila sequencial da escala
 let estadoAtual = null;
 let ultimaMusica = null;
+let indiceEscala = -1;
 
 // ---------- chamada ao Holyrics ----------
 async function holy(acao, corpo){
@@ -94,6 +95,81 @@ async function buscar(parte, artista){
   return c.slice(0, 4);
 }
 
+// ---------- controle sequencial da fila da escala ----------
+function obterFila(){
+  return [...document.querySelectorAll(".escolha")].map(sel => {
+    const opt = sel.options[sel.selectedIndex];
+    return {
+      id: sel.value,
+      nome: opt ? opt.textContent : "",
+      box: sel.closest(".musica")
+    };
+  });
+}
+
+function atualizarFilaUI(){
+  const fila = obterFila();
+  const box = $("#filaBox");
+  if(!fila.length){
+    box.hidden = true;
+    return;
+  }
+
+  // Destaca na lista a música atual da sequência
+  document.querySelectorAll(".musica").forEach(el => el.classList.remove("ativa"));
+  if(indiceEscala >= 0 && fila[indiceEscala] && fila[indiceEscala].box){
+    fila[indiceEscala].box.classList.add("ativa");
+  }
+
+  box.hidden = false;
+
+  // Se ainda não iniciou nenhuma música da escala, prepara a 1ª
+  if(indiceEscala < 0){
+    $("#filaPosicao").textContent = `Início da escala (1 de ${fila.length})`;
+    $("#proximaNome").textContent = fila[0].nome;
+    $("#proximaMusica").textContent = "Projetar 1ª música →";
+    return;
+  }
+
+  const proxIdx = indiceEscala + 1;
+  if(proxIdx < fila.length){
+    $("#filaPosicao").textContent = `Próxima da escala (${proxIdx + 1} de ${fila.length})`;
+    $("#proximaNome").textContent = fila[proxIdx].nome;
+    $("#proximaMusica").textContent = `Próxima música (${proxIdx + 1}/${fila.length}) →`;
+  }else{
+    $("#filaPosicao").textContent = `Fim da escala (${fila.length} de ${fila.length})`;
+    $("#proximaNome").textContent = "Última música da lista projetada";
+    $("#proximaMusica").textContent = "↺ Voltar à 1ª música da escala";
+  }
+}
+
+async function projetarIndiceEscala(idx){
+  const fila = obterFila();
+  if(!fila.length){
+    aviso("Nenhuma música carregada na escala.", "erro");
+    return;
+  }
+  const alvoIdx = (idx >= 0 && idx < fila.length) ? idx : 0;
+  const alvo = fila[alvoIdx];
+  try{
+    await holy("ShowLyrics", {id: alvo.id});
+    indiceEscala = alvoIdx;
+    ultimaMusica = {id: alvo.id, name: alvo.nome};
+    atualizarFilaUI();
+    await atualizar();
+    aviso(`Tocando (${alvoIdx + 1}/${fila.length}): ${alvo.nome}`, "ok");
+  }catch(x){
+    aviso(x.message, "erro");
+  }
+}
+
+$("#proximaMusica").onclick = async () => {
+  const fila = obterFila();
+  if(!fila.length) return;
+  const proxIdx = indiceEscala < 0 ? 0 : indiceEscala + 1;
+  await projetarIndiceEscala(proxIdx < fila.length ? proxIdx : 0);
+};
+
 // ---------- interface ----------
 let timer;
 function aviso(msg, tipo){
@@ -128,6 +204,7 @@ async function atualizar(){
         $("#slide").textContent = "Escolha uma música na escala ou no Holyrics.";
         $("#fimBox").hidden = true;
       }
+      atualizarFilaUI();
       return;
     }
 
@@ -151,6 +228,8 @@ async function atualizar(){
     }else{
       $("#fimBox").hidden = true;
     }
+
+    atualizarFilaUI();
   }catch(x){
     $("#liveStatus").textContent = "Desconectado";
     $("#nome").textContent = "Sem conexão com o Holyrics";
@@ -167,7 +246,7 @@ async function acao(nome){
 
 $("#proximo").onclick = async () => {
   if(!estadoAtual){
-    aviso("Nenhuma música ativa no telão. Use Voltar ao 1º slide ou Projetar.", "erro");
+    aviso("Nenhuma música ativa no telão. Use Projetar 1ª música ou Voltar ao 1º slide.", "erro");
     return;
   }
   const total = estadoAtual.total_slides || 0;
@@ -230,7 +309,9 @@ $("#ler").onclick = async () => {
         it.partes.push({busca: p, candidatos: await buscar(p, it.artista)});
       }
     }
+    indiceEscala = -1;
     desenhar(itens);
+    atualizarFilaUI();
   }catch(x){ aviso(x.message, "erro"); }
   finally{ botao.disabled = false; botao.textContent = "Ler escala"; }
 };
@@ -238,6 +319,7 @@ $("#ler").onclick = async () => {
 function desenhar(itens){
   const lista = $("#lista"); lista.textContent = "";
   const faltam = [];
+  let ordem = 0;
   for(const it of itens){
     const box = document.createElement("div"); box.className = "musica";
     const t = document.createElement("div"); t.className = "titulo";
@@ -251,16 +333,17 @@ function desenhar(itens){
         v.textContent = `Não achei "${p.busca}" no Holyrics.`; box.append(v);
         faltam.push({busca: p.busca, artista: it.artista}); continue;
       }
+      const posAtual = ordem++;
       const linha = document.createElement("div"); linha.className = "parte";
       const sel = document.createElement("select"); sel.className = "escolha";
+      sel.onchange = () => atualizarFilaUI();
       for(const c of p.candidatos){
         const o = document.createElement("option"); o.value = c.id;
         o.textContent = `${c.title} (${c.artist})`; sel.append(o);
       }
       const b = document.createElement("button"); b.className = "pequeno"; b.textContent = "Projetar";
       b.onclick = async () => {
-        try{ await holy("ShowLyrics", {id: sel.value}); await atualizar(); }
-        catch(x){ aviso(x.message, "erro"); }
+        await projetarIndiceEscala(posAtual);
       };
       linha.append(sel, b); box.append(linha);
     }
@@ -296,6 +379,7 @@ $("#addtudo").onclick = async () => {
   const ids = [...document.querySelectorAll(".escolha")].map(s => s.value);
   try{
     await holy("AddLyricsToPlaylist", {ids});
-    aviso(`${ids.length} músicas adicionadas à playlist.`, "ok");
+    await projetarIndiceEscala(0);
+    aviso(`${ids.length} músicas na playlist. Iniciando pela 1ª música.`, "ok");
   }catch(x){ aviso(x.message, "erro"); }
 };
