@@ -1,51 +1,115 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel de Louvor</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de Projeção · Paz e Vida Pirajussara</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="topo">
-  <h1>Igreja Paz e Vida · Louvor</h1>
-  <button class="pequeno" id="abrirCfg">Configurações</button>
-</header>
 
-<div class="card" id="cfg" hidden>
-  <p class="titulo">Conexão com o Holyrics</p>
-  <p class="tom">O token fica salvo só neste navegador. Abra este painel no PC onde o Holyrics está.</p>
-  <label>Token<input id="token" type="password" autocomplete="off"></label>
-  <label>Porta<input id="porta" type="number" value="8091"></label>
-  <p><button class="pequeno" id="salvarCfg">Salvar</button></p>
-</div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="24" cy="24" r="22" fill="#0B2E66" stroke="#E5A91A" stroke-width="2.2"/>
+          <path d="M24 10C19.5 16.2 16 20.4 16 25.2C16 29.6 19.6 33 24 33C28.4 33 32 29.6 32 25.2C32 23.1 31.1 21.1 29.6 19.2C29.4 21.6 27.9 23.2 26.2 23.2C27.5 20.1 26.8 14.8 24 10Z" fill="#FFFFFF"/>
+          <path d="M13 35.5C16.2 37.2 20 38 24 38C28 38 31.8 37.2 35 35.5" stroke="#E5A91A" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-kicker">Sede Regional Pirajussara</span>
+        <h1>Paz e Vida · Projeção</h1>
+      </div>
+    </div>
 
-<div class="card">
-  <p id="nome">Conectando…</p>
-  <p id="slide"></p>
-  <div class="barra"><div id="progresso"></div></div>
-</div>
+    <button type="button" class="btn btn-ghost" id="abrirCfg">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+      </svg>
+      <span>API Holyrics</span>
+    </button>
+  </header>
 
-<div class="controles">
-  <button id="anterior">Anterior</button>
-  <button id="proximo">Próximo slide</button>
-</div>
+  <section class="panel panel-cfg" id="cfg" hidden>
+    <div class="panel-header">
+      <h2>Conexão com o Holyrics</h2>
+      <span class="badge">Localhost</span>
+    </div>
+    <p class="hint">O token fica armazenado apenas neste navegador. Use no computador onde o Holyrics está aberto.</p>
+    <div class="cfg-grid">
+      <label class="field">
+        <span>Token da API</span>
+        <input id="token" type="password" autocomplete="off" placeholder="Cole o token gerado no Holyrics">
+      </label>
+      <label class="field field-port">
+        <span>Porta</span>
+        <input id="porta" type="number" value="8091">
+      </label>
+    </div>
+    <div class="panel-footer">
+      <button type="button" class="btn btn-secondary" id="salvarCfg">Salvar conexão</button>
+    </div>
+  </section>
 
-<div class="card">
-  <p class="titulo">Escala do culto</p>
-  <textarea id="texto" placeholder="Cole aqui o texto copiado do LouveApp"></textarea>
-  <p><button class="pequeno" id="ler">Ler escala</button></p>
-  <div id="faltam" hidden>
-    <p class="titulo falta">Faltam no Holyrics</p>
-    <p class="tom">Procure no Holyrics com Ctrl+Shift+H, importe e toque em Ler escala de novo.</p>
-    <div id="faltamLista"></div>
-  </div>
-  <div id="lista"></div>
-  <p id="acoes" hidden><button class="pequeno" id="addtudo">Adicionar tudo à playlist</button></p>
-</div>
+  <main class="workspace">
+    <!-- Coluna esquerda: Ao vivo e Passador -->
+    <section class="live-column" aria-label="Controle ao vivo">
+      <div class="panel panel-live">
+        <div class="live-meta">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="live-label">No telão agora</span>
+        </div>
+        <h2 id="nome">Conectando…</h2>
+        <p id="slide" class="slide-counter"></p>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progresso"></div>
+        </div>
+      </div>
 
-<div id="aviso" role="status"></div>
+      <div class="deck-controls">
+        <button type="button" class="btn btn-prev" id="anterior">
+          <span class="btn-arrow" aria-hidden="true">←</span>
+          <span>Anterior</span>
+        </button>
+        <button type="button" class="btn btn-next" id="proximo">
+          <span>Próximo slide</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
 
-<script src="app.js"></script>
+    <!-- Coluna direita: Escala do culto -->
+    <section class="panel panel-setlist" aria-label="Escala do culto">
+      <div class="panel-header">
+        <h2>Escala do culto</h2>
+        <span class="hint-inline">LouveApp</span>
+      </div>
+
+      <textarea id="texto" rows="5" placeholder="Cole aqui a escala copiada do LouveApp…"></textarea>
+
+      <div class="setlist-toolbar">
+        <button type="button" class="btn btn-secondary" id="ler">Ler escala</button>
+        <div id="acoes" hidden>
+          <button type="button" class="btn btn-outline-gold" id="addtudo">Adicionar tudo à playlist</button>
+        </div>
+      </div>
+
+      <div class="missing-box" id="faltam" hidden>
+        <div class="missing-head">
+          <strong>Faltam no banco do Holyrics</strong>
+          <span>Use <code>Ctrl+Shift+H</code> no Holyrics para importar e clique em Ler escala novamente.</span>
+        </div>
+        <div id="faltamLista"></div>
+      </div>
+
+      <div id="lista" class="song-list"></div>
+    </section>
+  </main>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
