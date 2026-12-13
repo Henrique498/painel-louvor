@@ -63,14 +63,29 @@ function lerEscala(texto){
 }
 
 function partesDoTitulo(titulo){
-  return titulo.replace(/\((?:ao vivo|live|ac[uú]stic[oa]|playback)[^)]*\)/gi, "")
-    .split("/").map(p => p.trim()).filter(Boolean);
+  return titulo
+    .replace(/\([^)]*\)/g, "")
+    .split("/")
+    .map(p => p.trim())
+    .filter(Boolean);
 }
 
 async function buscar(parte, artista){
-  const achados = (await holy("SearchLyrics", {text: parte})) || [];
-  const c = achados.map(s => ({id: s.id, title: s.title || "", artist: s.artist || "",
-    score: 2 * sim(parte, s.title || "") + (artista ? sim(artista, s.artist || "") : 0)}));
+  let achados = (await holy("SearchLyrics", {text: parte})) || [];
+
+  if(!achados.length){
+    const palavras = parte.split(/\s+/).filter(w => w.length > 2);
+    if(palavras.length >= 2){
+      achados = (await holy("SearchLyrics", {text: palavras.slice(0, 3).join(" ")})) || [];
+    }
+  }
+
+  const c = achados.map(s => ({
+    id: s.id,
+    title: s.title || "",
+    artist: s.artist || "",
+    score: 2 * sim(parte, s.title || "") + (artista ? sim(artista, s.artist || "") : 0)
+  }));
   c.sort((a, b) => b.score - a.score);
   return c.slice(0, 4);
 }
