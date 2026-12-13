@@ -10,9 +10,13 @@ function salvarCfg(c){
 }
 let cfg = lerCfg();
 
+// estado atual da apresentação para controle de fim de slides
+let estadoAtual = null;
+let ultimaMusica = null;
+
 // ---------- chamada ao Holyrics ----------
 async function holy(acao, corpo){
-  if(!cfg.token) throw new Error("Falta o token. Abra Configurações.");
+  if(!cfg.token) throw new Error("Falta o token. Abra API Holyrics.");
   let r;
   try{
     r = await fetch(`http://${HOST}:${cfg.porta || 8091}/api/${acao}?token=${encodeURIComponent(cfg.token)}`,
@@ -99,28 +103,108 @@ function aviso(msg, tipo){
 }
 
 async function atualizar(){
-  if(!cfg.token){ $("#nome").textContent = "Falta configurar"; $("#slide").textContent = "Abra Configurações e informe o token."; return; }
+  if(!cfg.token){
+    $("#nome").textContent = "Falta configurar";
+    $("#slide").textContent = "Clique em API Holyrics e informe o token.";
+    $("#fimBox").hidden = true;
+    return;
+  }
   try{
     const d = await holy("GetCurrentPresentation");
+    estadoAtual = d || null;
+
     if(!d){
-      $("#nome").textContent = "Nada no telão"; $("#slide").textContent = ""; $("#progresso").style.width = "0";
+      $("#progresso").style.width = "0";
+      if(ultimaMusica && ultimaMusica.id){
+        $("#liveStatus").textContent = "Apresentação encerrada";
+        $("#nome").textContent = `${ultimaMusica.name} (encerrada)`;
+        $("#slide").textContent = "Os slides desta música terminaram.";
+        $("#fimTexto").textContent = "A música saiu do telão. Deseja abrir do início?";
+        $("#voltarInicio").textContent = "↺ Voltar ao 1º slide";
+        $("#fimBox").hidden = false;
+      }else{
+        $("#liveStatus").textContent = "No telão agora";
+        $("#nome").textContent = "Nada no telão";
+        $("#slide").textContent = "Escolha uma música na escala ou no Holyrics.";
+        $("#fimBox").hidden = true;
+      }
       return;
     }
+
+    if(d.song_id){
+      ultimaMusica = {id: d.song_id, name: d.name};
+    }
+
+    const total = d.total_slides || 0;
+    const atual = d.slide_number || 0;
+    const noFim = total > 0 && atual >= total;
+
+    $("#liveStatus").textContent = noFim ? "Último slide" : "No telão agora";
     $("#nome").textContent = d.name;
-    $("#slide").textContent = `Slide ${d.slide_number} de ${d.total_slides}`;
-    $("#progresso").style.width = (d.slide_number / d.total_slides * 100) + "%";
+    $("#slide").textContent = total > 0 ? `Slide ${atual} de ${total}` : "";
+    $("#progresso").style.width = total > 0 ? (atual / total * 100) + "%" : "0";
+
+    if(noFim && (d.song_id || (ultimaMusica && ultimaMusica.id))){
+      $("#fimTexto").textContent = "Fim da música — você está no último slide.";
+      $("#voltarInicio").textContent = "↺ Voltar ao 1º slide";
+      $("#fimBox").hidden = false;
+    }else{
+      $("#fimBox").hidden = true;
+    }
   }catch(x){
-    $("#nome").textContent = "Sem conexão com o Holyrics"; $("#slide").textContent = x.message;
+    $("#liveStatus").textContent = "Desconectado";
+    $("#nome").textContent = "Sem conexão com o Holyrics";
+    $("#slide").textContent = x.message;
+    $("#fimBox").hidden = true;
   }
 }
 setInterval(atualizar, 1500); atualizar();
 
 async function acao(nome){
-  try{ await holy(nome); atualizar(); }
+  try{ await holy(nome); await atualizar(); }
   catch(x){ aviso(x.message, "erro"); }
 }
-$("#proximo").onclick = () => acao("ActionNext");
-$("#anterior").onclick = () => acao("ActionPrevious");
+
+$("#proximo").onclick = async () => {
+  if(!estadoAtual){
+    aviso("Nenhuma música ativa no telão. Use Voltar ao 1º slide ou Projetar.", "erro");
+    return;
+  }
+  const total = estadoAtual.total_slides || 0;
+  const atual = estadoAtual.slide_number || 0;
+  if(total > 0 && atual >= total){
+    aviso("Já está no último slide da música.", "ok");
+    return;
+  }
+  await acao("ActionNext");
+};
+
+$("#anterior").onclick = async () => {
+  if(!estadoAtual){
+    aviso("Nenhuma música ativa no telão.", "erro");
+    return;
+  }
+  if((estadoAtual.slide_number || 1) <= 1){
+    aviso("Já está no primeiro slide.", "ok");
+    return;
+  }
+  await acao("ActionPrevious");
+};
+
+$("#voltarInicio").onclick = async () => {
+  const id = (estadoAtual && estadoAtual.song_id) || (ultimaMusica && ultimaMusica.id);
+  if(!id){
+    aviso("Não foi possível identificar a música para reiniciar.", "erro");
+    return;
+  }
+  try{
+    await holy("ShowLyrics", {id});
+    await atualizar();
+    aviso("Música reiniciada no 1º slide.", "ok");
+  }catch(x){
+    aviso(x.message, "erro");
+  }
+};
 
 // configurações
 function mostrarCfg(abrir){
@@ -175,7 +259,7 @@ function desenhar(itens){
       }
       const b = document.createElement("button"); b.className = "pequeno"; b.textContent = "Projetar";
       b.onclick = async () => {
-        try{ await holy("ShowLyrics", {id: sel.value}); atualizar(); }
+        try{ await holy("ShowLyrics", {id: sel.value}); await atualizar(); }
         catch(x){ aviso(x.message, "erro"); }
       };
       linha.append(sel, b); box.append(linha);
