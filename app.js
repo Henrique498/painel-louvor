@@ -210,6 +210,9 @@ async function atualizar(){
 
     if(d.song_id){
       ultimaMusica = {id: d.song_id, name: d.name};
+      // acompanha a escala mesmo se a música foi projetada direto no Holyrics
+      const i = obterFila().findIndex(f => f.id === d.song_id);
+      if(i >= 0) indiceEscala = i;
     }
 
     const total = d.total_slides || 0;
@@ -245,29 +248,27 @@ async function acao(nome){
 }
 
 $("#proximo").onclick = async () => {
-  if(!estadoAtual){
-    aviso("Nenhuma música ativa no telão. Use Projetar 1ª música ou Voltar ao 1º slide.", "erro");
-    return;
-  }
-  const total = estadoAtual.total_slides || 0;
-  const atual = estadoAtual.slide_number || 0;
-  if(total > 0 && atual >= total){
-    aviso("Já está no último slide da música.", "ok");
-    return;
-  }
-  await acao("ActionNext");
+  try{
+    const d = await holy("GetCurrentPresentation"); // lê o estado na hora do clique
+    if(!d){
+      aviso("Nenhuma música ativa no telão. Use Projetar 1ª música ou Voltar ao 1º slide.", "erro");
+      return;
+    }
+    if(d.total_slides > 0 && d.slide_number >= d.total_slides){
+      aviso("Já está no último slide da música.", "ok");
+      return;
+    }
+    await acao("ActionNext");
+  }catch(x){ aviso(x.message, "erro"); }
 };
 
 $("#anterior").onclick = async () => {
-  if(!estadoAtual){
-    aviso("Nenhuma música ativa no telão.", "erro");
-    return;
-  }
-  if((estadoAtual.slide_number || 1) <= 1){
-    aviso("Já está no primeiro slide.", "ok");
-    return;
-  }
-  await acao("ActionPrevious");
+  try{
+    const d = await holy("GetCurrentPresentation"); // lê o estado na hora do clique
+    if(!d){ aviso("Nenhuma música ativa no telão.", "erro"); return; }
+    if((d.slide_number || 1) <= 1){ aviso("Já está no primeiro slide.", "ok"); return; }
+    await acao("ActionPrevious");
+  }catch(x){ aviso(x.message, "erro"); }
 };
 
 $("#voltarInicio").onclick = async () => {
@@ -379,7 +380,6 @@ $("#addtudo").onclick = async () => {
   const ids = [...document.querySelectorAll(".escolha")].map(s => s.value);
   try{
     await holy("AddLyricsToPlaylist", {ids});
-    await projetarIndiceEscala(0);
-    aviso(`${ids.length} músicas na playlist. Iniciando pela 1ª música.`, "ok");
+    aviso(`${ids.length} músicas adicionadas à playlist.`, "ok"); // só prepara, não projeta
   }catch(x){ aviso(x.message, "erro"); }
 };
