@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste de áudio · Paz e Vida</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="audio.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-text">
+      <span class="brand-kicker">Experimento · Fase 3</span>
+      <h1>Teste de reconhecimento de áudio</h1>
+    </div>
+    <a class="btn btn-ghost" href="index.html">← Painel</a>
+  </header>
+
+  <main class="coluna">
+    <section class="panel">
+      <div class="panel-header"><h2>Escuta</h2><span class="badge" id="estadoMic">Parado</span></div>
+      <p class="hint">Só sugere, não muda nada no telão. Projete uma música no Holyrics, toque em Iniciar e deixe o áudio chegar ao microfone.</p>
+      <button type="button" class="btn btn-secondary" id="iniciar">Iniciar escuta</button>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><h2>Música no telão</h2></div>
+      <p id="musica" class="titulo">—</p>
+      <p id="contagem" class="tom"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><h2>O que o navegador ouviu</h2></div>
+      <p id="ouvido" class="ouvido">…</p>
+    </section>
+
+    <section class="panel panel-sugestao">
+      <div class="panel-header"><h2>Sugestão</h2></div>
+      <p id="sugestao" class="titulo">—</p>
+      <p id="trecho" class="tom"></p>
+      <p id="placar" class="tom"></p>
+    </section>
+  </main>
+
+  <script src="audio.js"></script>
+</body>
+</html>

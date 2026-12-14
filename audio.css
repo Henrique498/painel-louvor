@@ -1,0 +1,3 @@
+.coluna{display:grid;gap:14px;max-width:560px}
+.ouvido{margin:0;font-size:1.05rem;min-height:2.6em;overflow-wrap:anywhere}
+.panel-sugestao{border-top:3px solid var(--gold)}
