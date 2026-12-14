@@ -32,6 +32,12 @@
     </button>
   </header>
 
+  <nav class="passos" aria-label="Etapas">
+    <button type="button" class="passo-btn" data-ir="1">1 · Conexão e microfone</button>
+    <button type="button" class="passo-btn" data-ir="2">2 · Escala</button>
+    <button type="button" class="passo-btn" data-ir="3">3 · Ao vivo</button>
+  </nav>
+
   <section class="panel panel-cfg" id="cfg" hidden>
     <div class="panel-header">
       <h2>Conexão com o Holyrics</h2>
@@ -53,9 +59,18 @@
     </div>
   </section>
 
+  <section class="panel passo passo1" id="micPanel">
+    <div class="panel-header"><h2>Microfone</h2><span class="badge" id="micEstado">Desligado</span></div>
+    <p class="hint">Escolha o microfone da mesa no Chrome (ícone na barra de endereço). O painel só escuta, nada é gravado.</p>
+    <div class="medidor" aria-hidden="true"><div id="medidorBarra"></div></div>
+    <p class="hint" id="micDica">Toque em Testar microfone e deixe o som da mesa chegar. A barra deve se mexer.</p>
+    <button type="button" class="btn btn-secondary" id="testarMic">Testar microfone</button>
+  </section>
+  <p class="passo passo1 avancar"><button type="button" class="btn btn-outline-gold" data-ir="2">Continuar para a escala →</button></p>
+
   <main class="workspace">
     <!-- Coluna esquerda: Ao vivo e Passador -->
-    <section class="live-column" aria-label="Controle ao vivo">
+    <section class="live-column passo passo3" aria-label="Controle ao vivo">
       <div class="panel panel-live">
         <div class="live-meta">
           <span class="live-dot" aria-hidden="true"></span>
@@ -97,10 +112,21 @@
           Próxima música →
         </button>
       </div>
+    
+      <div class="panel panel-audio">
+        <div class="panel-header"><h2>Escuta</h2><span class="badge" id="audioEstado">Parada</span></div>
+        <p class="ouvido" id="ouvido">…</p>
+        <p class="tom" id="sugestao">Sugestão: —</p>
+        <div class="audio-acoes">
+          <button type="button" class="btn btn-secondary" id="escuta">Iniciar escuta</button>
+          <button type="button" class="btn btn-outline-gold" id="irSugerido" disabled>Ir para o slide sugerido</button>
+        </div>
+        <label class="check"><input type="checkbox" id="auto"> Passar sozinho (teste)</label>
+      </div>
     </section>
 
     <!-- Coluna direita: Escala do culto -->
-    <section class="panel panel-setlist" aria-label="Escala do culto">
+    <section class="panel panel-setlist passo passo2" aria-label="Escala do culto">
       <div class="panel-header">
         <h2>Escala do culto</h2>
         <span class="hint-inline">LouveApp</span>
@@ -109,7 +135,10 @@
       <textarea id="texto" rows="5" placeholder="Cole aqui a escala copiada do LouveApp…"></textarea>
 
       <div class="setlist-toolbar">
-        <button type="button" class="btn btn-secondary" id="ler">Ler escala</button>
+        <div class="botoes">
+          <button type="button" class="btn btn-outline-gold" id="colarEscala">Colar da área de transferência</button>
+          <button type="button" class="btn btn-secondary" id="ler">Ler escala</button>
+        </div>
         <div id="acoes" hidden>
           <button type="button" class="btn btn-outline-gold" id="addtudo">Adicionar tudo à playlist</button>
         </div>
@@ -126,9 +155,11 @@
       <div id="lista" class="song-list"></div>
     </section>
   </main>
+  <p class="passo passo2 avancar"><button type="button" class="btn btn-outline-gold" data-ir="3">Continuar para o ao vivo →</button></p>
 
   <div id="aviso" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
+  <script src="fluxo.js?v=1"></script>
 </body>
 </html>

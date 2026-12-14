@@ -580,3 +580,23 @@ textarea::placeholder {
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* Etapas */
+.passos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.passo-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);padding:10px 14px;font-size:.88rem;font-weight:600}
+.passo-btn.ativo{border-color:var(--gold);color:var(--gold)}
+body[data-passo="1"] .passo:not(.passo1),
+body[data-passo="2"] .passo:not(.passo2),
+body[data-passo="3"] .passo:not(.passo3){display:none}
+body[data-passo] .workspace{grid-template-columns:minmax(0,640px)}
+.avancar{margin:16px 0 0}
+.botoes{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Microfone e escuta */
+.medidor{height:10px;background:var(--bg);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:12px 0}
+#medidorBarra{height:100%;width:0;background:var(--gold);transition:width .08s}
+.panel-audio{display:flex;flex-direction:column;gap:10px}
+.ouvido{margin:0;min-height:2.6em;overflow-wrap:anywhere}
+.audio-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.check{display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--text-muted)}
+.check input{width:auto}
