@@ -52,8 +52,13 @@ function sim(a, b){
 
 function lerEscala(texto){
   const itens = []; let atual = null;
-  for(const linha of texto.split(/\r?\n/)){
-    const m = linha.match(/^\s*(\d+)[.)]\s+(.+)$/);
+  for(const linhaBruta of texto.split(/\r?\n/)){
+    // Remove caracteres invisíveis comuns ao colar do WhatsApp/LouveApp (ex: \u200B)
+    const linha = linhaBruta.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    if(!linha) continue;
+
+    // Aceita 1. / 1) / 1- / 1 - / 1 – / 1 — (com ou sem espaço antes do separador)
+    const m = linha.match(/^(\d+)\s*[.)-–—]\s*(.+)$/);
     if(m){
       const corpo = m[2].trim(); let titulo = corpo, artista = "";
       const i = corpo.lastIndexOf(" — ");
@@ -61,7 +66,7 @@ function lerEscala(texto){
       atual = {numero: +m[1], titulo: titulo.trim(), artista: artista.trim(), tom: ""};
       itens.push(atual); continue;
     }
-    const t = linha.match(/^\s*tom:\s*(.+)$/i);
+    const t = linha.match(/^tom:\s*(.+)$/i);
     if(t && atual) atual.tom = t[1].trim();
   }
   return itens;
