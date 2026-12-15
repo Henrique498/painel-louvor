@@ -53,7 +53,7 @@ $("#testarMic").onclick = async () => {
   quadro();
 };
 
-// ---------- etapa 2: escala (colar com um toque e lembrar) ----------
+// ---------- etapa 2: escala ----------
 const CH_ESCALA = "painel-escala";
 function salvarEscala(){ try{ localStorage.setItem(CH_ESCALA, $("#texto").value); }catch{} }
 $("#texto").addEventListener("input", salvarEscala);
@@ -73,7 +73,7 @@ try{
   }
 }catch{}
 
-// ---------- etapa 3: escuta, correção fonética e passagem de slide ----------
+// ---------- etapa 3: escuta e passagem de slide ----------
 const STOPWORDS = new Set(["a","o","e","as","os","de","da","do","das","dos","em","no","na","nos","nas","um","uma","que","se","por","pra","para","com","te","me","eu","tu","ele"]);
 
 function limparPalavras(texto){
@@ -107,7 +107,7 @@ function corrigirComLetra(textoOuvido){
   return textoOuvido.split(/\s+/).map(orig => {
     const limpa = norm(orig);
     if(limpa.length < 4 || vocab.has(limpa)) return orig;
-    let melhor = orig, maxSim = 0.74;
+    let melhor = orig, maxSim = 0.75;
     for(const cand of vocab){
       const sim = similaridade(limpa, cand);
       if(sim > maxSim){ maxSim = sim; melhor = cand; }
@@ -122,20 +122,31 @@ async function garantirLetra(){
   carregando = true;
   try{
     const d = await holy("GetLyrics", {id});
-    // No Holyrics: Slide 1 = Capa/Título, Slides 2..(N+1) = Letra, Slide (N+2) = Vazio final
-    letra = {id, slides: (d.slides || []).map((s, i) => {
-      const p = limparPalavras(s.text || "");
-      return {
-        n: i + 2, // posição real no Holyrics (2 = 1ª estrofe, 3 = 2ª estrofe...)
-        texto: s.text || "",
-        palavras: p,
-        inicio: p.slice(0, 4),
-        fim: p.slice(-4)
-      };
-    })};
+    const rawSlides = d.slides || [];
+    const totalTelao = (estadoAtual && estadoAtual.total_slides) || rawSlides.length;
+
+    // Detecta automaticamente se o Holyrics adicionou slide de capa no início:
+    // Se totalTelao === rawSlides.length + 2 (capa + letra + vazio) ou + 1 com capa, offset = 1; senão 0.
+    const temCapa = totalTelao >= rawSlides.length + 2;
+    const offset = temCapa ? 1 : 0;
+
+    letra = {
+      id,
+      temCapa,
+      slides: rawSlides.map((s, i) => {
+        const p = limparPalavras(s.text || "");
+        return {
+          n: i + 1 + offset, // alinhamento exato com estadoAtual.slide_number (1..total)
+          texto: s.text || "",
+          palavras: p,
+          inicio: p.slice(0, 4),
+          fim: p.slice(-4)
+        };
+      })
+    };
     base = []; parcial = []; sug = null;
     clearTimeout(timerFim); timerFim = null;
-  }catch{ letra = {id, slides: []}; }
+  }catch{ letra = {id, temCapa: false, slides: []}; }
   finally{ carregando = false; }
 }
 setInterval(garantirLetra, 1000);
@@ -144,7 +155,7 @@ function pontuarPalavras(ouvidas, alvo){
   if(!ouvidas.length || !alvo.length) return 0;
   let acertos = 0;
   for(const wAlvo of alvo){
-    if(ouvidas.some(w => similaridade(w, wAlvo) >= 0.74)) acertos++;
+    if(ouvidas.some(w => similaridade(w, wAlvo) >= 0.75)) acertos++;
   }
   return acertos / alvo.length;
 }
@@ -156,13 +167,15 @@ async function irParaSlide(n){
   clearTimeout(timerFim); timerFim = null;
 
   try{
-    // Tenta ActionGoToIndex (0-based: n - 1); se falhar e for o próximo slide, usa ActionNext
-    await holy("ActionGoToIndex", {index: n - 1});
+    const atual = estadoAtual ? estadoAtual.slide_number : 0;
+    // Se for exatamente o próximo slide, usa ActionNext (mesmo comando do botão manual que já funciona)
+    if(atual > 0 && n === atual + 1){
+      await holy("ActionNext");
+    }else{
+      await holy("ActionGoToIndex", {index: n - 1});
+    }
     await atualizar();
   }catch(x){
-    if(estadoAtual && n === estadoAtual.slide_number + 1){
-      try{ await holy("ActionNext"); await atualizar(); return; }catch{}
-    }
     aviso(x.message, "erro");
   }
 }
@@ -176,30 +189,29 @@ function sugerir(){
   const atual = estadoAtual.slide_number || 1;
   const total = estadoAtual.total_slides || 0;
 
-  // Limpa o buffer se o operador mudou o slide manualmente no Holyrics
   if(atual !== slideVisto){
     slideVisto = atual;
     base = []; parcial = [];
     clearTimeout(timerFim); timerFim = null;
   }
 
+  const primeiroSlide = letra.slides[0];
   const ultimoSlideLetra = letra.slides[letra.slides.length - 1];
 
-  // CASO 1: Está no Slide 1 (Capa/Título) -> detecta o início da 1ª estrofe (Slide 2)
-  if(atual === 1){
-    const primeiro = letra.slides[0];
-    const score = pontuarPalavras(jan, primeiro.inicio);
-    if(score >= 0.45){
-      sug = {n: primeiro.n, nota: score};
+  // CASO 1: Está na Capa (slide 1 quando temCapa = true) -> vai para o 1º slide da letra (slide 2)
+  if(letra.temCapa && atual === 1 && primeiroSlide){
+    const score = pontuarPalavras(jan, primeiroSlide.inicio);
+    if(score >= 0.5){
+      sug = {n: primeiroSlide.n, nota: score};
       $("#sugestao").textContent =
-        `Sugestão: slide ${primeiro.n} (${Math.round(score * 100)}%) · ${primeiro.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
+        `Sugestão: slide ${primeiroSlide.n} (${Math.round(score * 100)}%) · ${primeiroSlide.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
       $("#irSugerido").disabled = false;
-      if($("#auto").checked) irParaSlide(primeiro.n);
+      if($("#auto").checked) irParaSlide(primeiroSlide.n);
     }
     return;
   }
 
-  // CASO 2: Está no último slide da letra (ex: Slide 8 de 9) -> vai para o slide vazio final (9 de 9) ao acabar
+  // CASO 2: Está no último slide da letra -> se existir slide vazio depois dele, avança após 2,5s
   if(ultimoSlideLetra && atual === ultimoSlideLetra.n && total > ultimoSlideLetra.n){
     const scoreFim = pontuarPalavras(jan, ultimoSlideLetra.fim);
     if(scoreFim >= 0.5){
@@ -213,13 +225,13 @@ function sugerir(){
           if(estadoAtual && estadoAtual.slide_number === ultimoSlideLetra.n){
             irParaSlide(total);
           }
-        }, 2500); // aguarda 2,5s após a última palavra para limpar a tela
+        }, 2500);
       }
     }
     return;
   }
 
-  // CASO 3: Meio da música -> avança quando o cantor iniciar o próximo slide (atual + 1)
+  // CASO 3: Transição normal -> avança quando o cantor iniciar o próximo slide (atual + 1)
   const prox = letra.slides.find(s => s.n === atual + 1);
   if(!prox) return;
 
