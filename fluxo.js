@@ -11,7 +11,7 @@ document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", 
 $("#abrirCfg").addEventListener("click", () => ir(1));
 let passoInicial = 1;
 try{ passoInicial = +sessionStorage.getItem("painel-passo") || 1; }catch{}
-ir(passoInicial); // se a página recarregar no meio do culto, volta para a mesma etapa
+ir(passoInicial);
 
 // ---------- etapa 1: teste do microfone ----------
 let micStream = null, ctxAudio = null, rafMic = 0;
@@ -69,13 +69,52 @@ try{
   const guardada = localStorage.getItem(CH_ESCALA);
   if(guardada){
     $("#texto").value = guardada;
-    if(cfg.token) setTimeout(() => $("#ler").click(), 600); // refaz a lista depois de recarregar
+    if(cfg.token) setTimeout(() => $("#ler").click(), 600);
   }
 }catch{}
 
-// ---------- etapa 3: escuta e sugestão de slide ----------
-const pares = p => p.slice(1).map((w, k) => p[k] + " " + w);
-let letra = null, carregando = false, base = [], parcial = [], sug = null, ultimoSalto = 0;
+// ---------- etapa 3: escuta, correção fonética e passagem de slide ----------
+const STOPWORDS = new Set(["a","o","e","as","os","de","da","do","das","dos","em","no","na","nos","nas","um","uma","que","se","por","pra","para","com","te","me","eu","tu","ele"]);
+
+function limparPalavras(texto){
+  return norm(texto).split(" ").filter(w => w && !STOPWORDS.has(w));
+}
+
+function similaridade(a, b){
+  if(a === b) return 1;
+  const la = a.length, lb = b.length;
+  if(Math.abs(la - lb) > 3) return 0;
+  const dp = Array.from({length: la + 1}, (_, i) => [i]);
+  for(let j = 1; j <= lb; j++) dp[0][j] = j;
+  for(let i = 1; i <= la; i++){
+    for(let j = 1; j <= lb; j++){
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return 1 - dp[la][lb] / Math.max(la, lb);
+}
+
+let letra = null, carregando = false, base = [], parcial = [], sug = null;
+let ultimoSalto = 0, slideVisto = 0, timerFim = null;
+
+function corrigirComLetra(textoOuvido){
+  if(!letra || !letra.slides.length) return textoOuvido;
+  const vocab = new Set();
+  for(const s of letra.slides) for(const p of s.palavras) if(p.length >= 4) vocab.add(p);
+
+  return textoOuvido.split(/\s+/).map(orig => {
+    const limpa = norm(orig);
+    if(limpa.length < 4 || vocab.has(limpa)) return orig;
+    let melhor = orig, maxSim = 0.74;
+    for(const cand of vocab){
+      const sim = similaridade(limpa, cand);
+      if(sim > maxSim){ maxSim = sim; melhor = cand; }
+    }
+    return melhor;
+  }).join(" ");
+}
 
 async function garantirLetra(){
   const id = estadoAtual && estadoAtual.song_id;
@@ -83,51 +122,118 @@ async function garantirLetra(){
   carregando = true;
   try{
     const d = await holy("GetLyrics", {id});
+    // No Holyrics: Slide 1 = Capa/Título, Slides 2..(N+1) = Letra, Slide (N+2) = Vazio final
     letra = {id, slides: (d.slides || []).map((s, i) => {
-      const p = norm(s.text || "").split(" ").filter(Boolean);
-      return {n: i + 1, texto: s.text || "", palavras: new Set(p), pares: new Set(pares(p))};
+      const p = limparPalavras(s.text || "");
+      return {
+        n: i + 2, // posição real no Holyrics (2 = 1ª estrofe, 3 = 2ª estrofe...)
+        texto: s.text || "",
+        palavras: p,
+        inicio: p.slice(0, 4),
+        fim: p.slice(-4)
+      };
     })};
     base = []; parcial = []; sug = null;
+    clearTimeout(timerFim); timerFim = null;
   }catch{ letra = {id, slides: []}; }
   finally{ carregando = false; }
 }
 setInterval(garantirLetra, 1000);
 
-function sugerir(){
-  const jan = base.concat(parcial).slice(-10);
-  if(!letra || !letra.slides.length || jan.length < 3) return;
-  const jp = pares(jan);
-  const notas = letra.slides.map(s => ({s, nota:
-    0.4 * jan.filter(w => s.palavras.has(w)).length / jan.length +
-    0.6 * (jp.length ? jp.filter(p => s.pares.has(p)).length / jp.length : 0)}));
-  const topo = Math.max(...notas.map(x => x.nota));
-  if(topo < 0.25){
-    sug = null; $("#sugestao").textContent = "Sugestão: sem certeza"; $("#irSugerido").disabled = true; return;
+function pontuarPalavras(ouvidas, alvo){
+  if(!ouvidas.length || !alvo.length) return 0;
+  let acertos = 0;
+  for(const wAlvo of alvo){
+    if(ouvidas.some(w => similaridade(w, wAlvo) >= 0.74)) acertos++;
   }
-  // refrões repetidos empatam: fica com o primeiro igual ou depois do slide atual
-  const empatados = notas.filter(x => x.nota >= topo - 0.02).map(x => x.s);
-  const atual = estadoAtual ? estadoAtual.slide_number : 0;
-  const escolhido = empatados.find(s => s.n >= atual) || empatados[0];
-  sug = {n: escolhido.n, nota: topo};
-  $("#sugestao").textContent =
-    `Sugestão: slide ${escolhido.n} (${Math.round(topo * 100)}%) · ${escolhido.texto.replace(/\s*\n\s*/g, " / ").slice(0, 70)}`;
-  $("#irSugerido").disabled = escolhido.n === atual;
-  automatico();
+  return acertos / alvo.length;
 }
 
 async function irParaSlide(n){
-  try{ await holy("ActionGoToIndex", {index: n - 1}); await atualizar(); }
-  catch(x){ aviso(x.message, "erro"); }
+  if(Date.now() - ultimoSalto < 2500) return;
+  ultimoSalto = Date.now();
+  base = []; parcial = [];
+  clearTimeout(timerFim); timerFim = null;
+
+  try{
+    // Tenta ActionGoToIndex (0-based: n - 1); se falhar e for o próximo slide, usa ActionNext
+    await holy("ActionGoToIndex", {index: n - 1});
+    await atualizar();
+  }catch(x){
+    if(estadoAtual && n === estadoAtual.slide_number + 1){
+      try{ await holy("ActionNext"); await atualizar(); return; }catch{}
+    }
+    aviso(x.message, "erro");
+  }
 }
+
 $("#irSugerido").onclick = () => { if(sug) irParaSlide(sug.n); };
 
-async function automatico(){
-  if(!$("#auto").checked || !sug || !estadoAtual) return;
-  const dif = sug.n - estadoAtual.slide_number;
-  if(sug.nota < 0.6 || dif === 0 || dif > 3 || dif < -1) return; // saltos grandes ficam só no manual
-  if(Date.now() - ultimoSalto < 4000) return;
-  ultimoSalto = Date.now();
-  await irParaSlide(sug.n);
+function sugerir(){
+  const jan = base.concat(parcial).slice(-6);
+  if(!letra || !letra.slides.length || !estadoAtual || jan.length < 2) return;
+
+  const atual = estadoAtual.slide_number || 1;
+  const total = estadoAtual.total_slides || 0;
+
+  // Limpa o buffer se o operador mudou o slide manualmente no Holyrics
+  if(atual !== slideVisto){
+    slideVisto = atual;
+    base = []; parcial = [];
+    clearTimeout(timerFim); timerFim = null;
+  }
+
+  const ultimoSlideLetra = letra.slides[letra.slides.length - 1];
+
+  // CASO 1: Está no Slide 1 (Capa/Título) -> detecta o início da 1ª estrofe (Slide 2)
+  if(atual === 1){
+    const primeiro = letra.slides[0];
+    const score = pontuarPalavras(jan, primeiro.inicio);
+    if(score >= 0.45){
+      sug = {n: primeiro.n, nota: score};
+      $("#sugestao").textContent =
+        `Sugestão: slide ${primeiro.n} (${Math.round(score * 100)}%) · ${primeiro.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
+      $("#irSugerido").disabled = false;
+      if($("#auto").checked) irParaSlide(primeiro.n);
+    }
+    return;
+  }
+
+  // CASO 2: Está no último slide da letra (ex: Slide 8 de 9) -> vai para o slide vazio final (9 de 9) ao acabar
+  if(ultimoSlideLetra && atual === ultimoSlideLetra.n && total > ultimoSlideLetra.n){
+    const scoreFim = pontuarPalavras(jan, ultimoSlideLetra.fim);
+    if(scoreFim >= 0.5){
+      sug = {n: total, nota: scoreFim};
+      $("#sugestao").textContent = `Sugestão: slide ${total} (vazio final · ${Math.round(scoreFim * 100)}%)`;
+      $("#irSugerido").disabled = false;
+
+      if($("#auto").checked && !timerFim){
+        timerFim = setTimeout(() => {
+          timerFim = null;
+          if(estadoAtual && estadoAtual.slide_number === ultimoSlideLetra.n){
+            irParaSlide(total);
+          }
+        }, 2500); // aguarda 2,5s após a última palavra para limpar a tela
+      }
+    }
+    return;
+  }
+
+  // CASO 3: Meio da música -> avança quando o cantor iniciar o próximo slide (atual + 1)
+  const prox = letra.slides.find(s => s.n === atual + 1);
+  if(!prox) return;
+
+  const scoreProx = pontuarPalavras(jan, prox.inicio);
+  if(scoreProx >= 0.5){
+    sug = {n: prox.n, nota: scoreProx};
+    $("#sugestao").textContent =
+      `Sugestão: slide ${prox.n} (${Math.round(scoreProx * 100)}%) · ${prox.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
+    $("#irSugerido").disabled = false;
+
+    if($("#auto").checked){
+      irParaSlide(prox.n);
+    }
+  }
 }
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -142,13 +248,16 @@ function criarReconhecimento(){
       texto += e.results[i][0].transcript + " ";
       if(e.results[i].isFinal) final = true;
     }
-    $("#ouvido").textContent = texto.trim();
-    const novas = norm(texto).split(" ").filter(Boolean);
-    if(final){ base = base.concat(novas).slice(-30); parcial = []; } else parcial = novas;
+    const corrigido = corrigirComLetra(texto.trim());
+    $("#ouvido").textContent = corrigido.split(/\s+/).slice(-10).join(" ");
+
+    const novas = limparPalavras(corrigido);
+    if(final){ base = base.concat(novas).slice(-12); parcial = []; }
+    else parcial = novas;
     sugerir();
   };
   r.onerror = e => { if(e.error !== "no-speech") $("#ouvido").textContent = `Erro do microfone: ${e.error}`; };
-  r.onend = () => { if(ligado) setTimeout(() => { try{ r.start(); }catch{} }, 300); };
+  r.onend = () => { if(ligado) setTimeout(() => { try{ r.start(); }catch{} }, 250); };
   return r;
 }
 
@@ -159,5 +268,5 @@ $("#escuta").onclick = () => {
   $("#escuta").textContent = ligado ? "Parar escuta" : "Iniciar escuta";
   $("#audioEstado").textContent = ligado ? "Ouvindo" : "Parada";
   if(ligado){ rec = criarReconhecimento(); rec.start(); }
-  else{ if(rec) rec.stop(); $("#auto").checked = false; } // parar a escuta desliga o automático
+  else{ if(rec) rec.stop(); $("#auto").checked = false; clearTimeout(timerFim); timerFim = null; }
 };
