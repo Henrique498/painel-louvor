@@ -1,7 +1,6 @@
 const $ = s => document.querySelector(s);
 const HOST = "localhost";
 
-// usa o mesmo token já salvo pelo painel (mesmo site, mesmo navegador)
 const cfg = (() => { try{ return JSON.parse(localStorage.getItem("painel-cfg")) || {}; }catch{ return {}; } })();
 
 async function holy(acao, corpo){
@@ -16,13 +15,11 @@ async function holy(acao, corpo){
   return j.data;
 }
 
-// Palavras muito curtas/comuns que atrapalham o reconhecimento no canto
 const STOPWORDS = new Set(["a","o","e","as","os","de","da","do","das","dos","em","no","na","nos","nas","um","uma","que","se","por","pra","para","com","te","me","eu","tu","ele"]);
 
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w && !STOPWORDS.has(w));
 
-// Distância de edição (Levenshtein) para tolerar erros de pronúncia no canto
 function similaridade(a, b){
   if(a === b) return 1;
   const la = a.length, lb = b.length;
@@ -39,19 +36,62 @@ function similaridade(a, b){
   return 1 - dp[la][lb] / Math.max(la, lb);
 }
 
-let letra = null;            // {id, slides:[{n, texto, palavras}]}
+let letra = null;            // {id, slides:[{n, texto, palavras, inicio, fim}]}
 let atual = 0, total = 0;    // slide que está no telão (1-based)
-let base = [], parcial = []; // palavras confirmadas e palavras em andamento
+let base = [], parcial = [];
 let acertos = 0, tentativas = 0;
+let ultimaTroca = 0;         // timestamp para evitar disparo duplo
+
+// Corrige palavras ouvidas usando o vocabulário real da música
+function corrigirComLetra(textoOuvido){
+  if(!letra || !letra.slides.length) return textoOuvido;
+  const vocab = new Set();
+  for(const s of letra.slides) for(const p of s.palavras) if(p.length >= 4) vocab.add(p);
+
+  return textoOuvido.split(/\s+/).map(orig => {
+    const limpa = orig.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    if(limpa.length < 4 || vocab.has(limpa)) return orig;
+    let melhor = orig, maxSim = 0.74;
+    for(const cand of vocab){
+      const sim = similaridade(limpa, cand);
+      if(sim > maxSim){ maxSim = sim; melhor = cand; }
+    }
+    return melhor;
+  }).join(" ");
+}
 
 async function carregarLetra(id){
   letra = {id, slides: []};
   const d = await holy("GetLyrics", {id});
   letra.slides = (d.slides || []).map((s, i) => {
     const p = norm(s.text || "");
-    return {n: i + 1, texto: s.text || "", palavras: p};
+    return {
+      n: i + 1,
+      texto: s.text || "",
+      palavras: p,
+      inicio: p.slice(0, 4), // primeiras 4 palavras-chave do slide
+      fim: p.slice(-4)       // últimas 4 palavras-chave do slide
+    };
   });
   base = []; parcial = [];
+}
+
+async function irParaSlide(numeroSlide1Based){
+  const agora = Date.now();
+  if(agora - ultimaTroca < 3000) return; // trava de 3s para não pular 2 slides na mesma frase
+  if(numeroSlide1Based < 1 || numeroSlide1Based > total || numeroSlide1Based === atual) return;
+
+  ultimaTroca = agora;
+  atual = numeroSlide1Based;
+  base = []; parcial = []; // limpa o histórico do slide anterior!
+  $("#contagem").textContent = `Slide ${atual} de ${total}`;
+
+  try{
+    // A API do Holyrics recebe slide 0-based (por isso - 1)
+    await holy("SetSlide", {slide: numeroSlide1Based - 1});
+  }catch(e){
+    console.error("Erro ao mudar slide:", e);
+  }
 }
 
 async function atualizar(){
@@ -60,8 +100,12 @@ async function atualizar(){
     if(!d || !d.song_id){
       $("#musica").textContent = "Nada no telão"; $("#contagem").textContent = ""; letra = null; return;
     }
-    // A API do Holyrics retorna slide_number começando em 0; somamos +1 para alinhar com 1..total
-    atual = (typeof d.slide_number === "number" ? d.slide_number + 1 : 1);
+    const novoAtual = (typeof d.slide_number === "number" ? d.slide_number + 1 : 1);
+    // Se alguém mudou o slide manualmente no Holyrics, limpa o buffer de voz
+    if(novoAtual !== atual && Date.now() - ultimaTroca > 1500){
+      base = []; parcial = [];
+    }
+    atual = novoAtual;
     total = d.total_slides;
     $("#musica").textContent = d.name;
     if(!letra || letra.id !== d.song_id) await carregarLetra(d.song_id);
@@ -71,49 +115,55 @@ async function atualizar(){
     $("#musica").textContent = "Sem conexão"; $("#contagem").textContent = x.message;
   }
 }
-setInterval(atualizar, 2000); atualizar();
+setInterval(atualizar, 1500); atualizar();
+
+function pontuarPalavras(ouvidas, alvo){
+  if(!ouvidas.length || !alvo.length) return 0;
+  let acertosAlvo = 0;
+  for(const wAlvo of alvo){
+    if(ouvidas.some(w => similaridade(w, wAlvo) >= 0.74)) acertosAlvo++;
+  }
+  return acertosAlvo / alvo.length;
+}
 
 function sugerir(contar){
-  const jan = base.concat(parcial).slice(-8); // janela focada nas últimas 8 palavras relevantes
+  const jan = base.concat(parcial).slice(-6); // foca apenas nas últimas 6 palavras faladas
   if(!letra || !letra.slides.length || jan.length < 2) return;
 
-  let melhor = null, nota = 0;
+  const slideAtual = letra.slides.find(s => s.n === atual);
+  const proxSlide  = letra.slides.find(s => s.n === atual + 1);
 
-  for(const s of letra.slides){
-    if(!s.palavras.length) continue;
+  // 1. Verifica se o cantor já entrou no INÍCIO do próximo slide (gatilho principal de transição)
+  const scoreProxInicio = proxSlide ? pontuarPalavras(jan, proxSlide.inicio) : 0;
+  // 2. Verifica se o cantor está no FINAL do slide atual
+  const scoreAtualFim   = slideAtual ? pontuarPalavras(jan, slideAtual.fim) : 0;
 
-    // Pontua cada palavra ouvida pela melhor correspondência fonética dentro do slide
-    let soma = 0;
-    for(const w of jan){
-      let maxSim = 0;
-      for(const alvo of s.palavras){
-        const sim = similaridade(w, alvo);
-        if(sim > maxSim) maxSim = sim;
-        if(maxSim === 1) break;
-      }
-      // Só considera se tiver pelo menos 72% de semelhança (ex: "galileu" vs "galeleu")
-      if(maxSim >= 0.72) soma += maxSim;
+  // Se bateu >= 50% do início do próximo slide (ex: 2 de 4 palavras-chave), é hora de passar!
+  if(proxSlide && scoreProxInicio >= 0.5){
+    $("#sugestao").textContent = `Slide ${proxSlide.n} (${Math.round(scoreProxInicio * 100)}%)`;
+    $("#trecho").textContent = proxSlide.texto.replace(/\s*\n\s*/g, " / ").slice(0, 90);
+
+    // Verifica se o checkbox "Passar sozinho" está marcado (ajuste o seletor se necessário)
+    const chkAuto = document.querySelector('input[type="checkbox"]');
+    if(chkAuto && chkAuto.checked){
+      irParaSlide(proxSlide.n);
     }
-
-    let n = soma / jan.length;
-
-    // Bônus de contexto: favorece o slide atual e o imediatamente seguinte
-    if(s.n === atual || s.n === atual + 1) n *= 1.15;
-
-    if(n > nota){ nota = n; melhor = s; }
+    return;
   }
 
-  if(!melhor || nota < 0.35){
-    $("#sugestao").textContent = "Sem certeza"; $("#trecho").textContent = ""; return;
+  // Caso ainda esteja no slide atual, apenas mostra o status sem pular para refrões distantes
+  if(slideAtual && scoreAtualFim >= 0.4){
+    $("#sugestao").textContent = `Slide ${slideAtual.n} (finalizando...)`;
+    $("#trecho").textContent = slideAtual.texto.replace(/\s*\n\s*/g, " / ").slice(0, 90);
+  }else{
+    $("#sugestao").textContent = "Ouvindo trecho...";
+    $("#trecho").textContent = "";
   }
 
-  const pct = Math.min(100, Math.round(nota * 100));
-  $("#sugestao").textContent = `Slide ${melhor.n} (${pct}%)`;
-  $("#trecho").textContent = melhor.texto.replace(/\s*\n\s*/g, " / ").slice(0, 90);
-
-  if(contar){
-    tentativas++; if(melhor.n === atual) acertos++;
-    $("#placar").textContent = `Coincidiu com o telão em ${acertos} de ${tentativas} (${Math.round(acertos / tentativas * 100)}%)`;
+  if(contar && $("#placar")){
+    tentativas++;
+    if(scoreAtualFim >= 0.4 || scoreProxInicio >= 0.5) acertos++;
+    $("#placar").textContent = `Precisão: ${acertos} de ${tentativas} (${Math.round(acertos / tentativas * 100)}%)`;
   }
 }
 
@@ -130,14 +180,16 @@ function criar(){
       texto += e.results[i][0].transcript + " ";
       if(e.results[i].isFinal) final = true;
     }
-    $("#ouvido").textContent = texto.trim();
-    const novas = norm(texto);
-    if(final){ base = base.concat(novas).slice(-24); parcial = []; }
+    const corrigido = corrigirComLetra(texto.trim());
+    $("#ouvido").textContent = corrigido.split(/\s+/).slice(-10).join(" ");
+
+    const novas = norm(corrigido);
+    if(final){ base = base.concat(novas).slice(-12); parcial = []; }
     else parcial = novas;
     sugerir(final);
   };
   r.onerror = e => { if(e.error !== "no-speech") $("#ouvido").textContent = `Erro do microfone: ${e.error}`; };
-  r.onend = () => { if(ligado) setTimeout(() => { try{ r.start(); }catch{} }, 300); };
+  r.onend = () => { if(ligado) setTimeout(() => { try{ r.start(); }catch{} }, 250); };
   return r;
 }
 
