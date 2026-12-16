@@ -4,7 +4,10 @@
 // ---------- etapas ----------
 function ir(n){
   document.body.dataset.passo = n;
-  document.querySelectorAll(".passo-btn").forEach(b => b.classList.toggle("ativo", +b.dataset.ir === n));
+  document.querySelectorAll(".passo-btn").forEach(b => {
+    b.classList.toggle("ativo", +b.dataset.ir === n);
+    b.classList.toggle("feito", +b.dataset.ir < n);
+  });
   try{ sessionStorage.setItem("painel-passo", n); }catch{}
 }
 document.querySelectorAll("[data-ir]").forEach(b => b.addEventListener("click", () => ir(+b.dataset.ir)));
@@ -160,6 +163,16 @@ function pontuarPalavras(ouvidas, alvo){
   return acertos / alvo.length;
 }
 
+function mostrarSugestao(n, nota, texto){
+  const el = $("#sugestao"); el.textContent = "";
+  const b = document.createElement("b"); b.textContent = `Slide ${n}`;
+  const c = document.createElement("span"); c.className = "conf" + (nota >= 0.6 ? " alta" : "");
+  c.textContent = Math.round(nota * 100) + "%";
+  const t = document.createElement("span"); t.className = "trecho";
+  t.textContent = texto.replace(/\s*\n\s*/g, " / ").slice(0, 70);
+  el.append(b, c, t);
+}
+
 async function irParaSlide(n){
   if(Date.now() - ultimoSalto < 2500) return;
   ultimoSalto = Date.now();
@@ -203,8 +216,7 @@ function sugerir(){
     const score = pontuarPalavras(jan, primeiroSlide.inicio);
     if(score >= 0.5){
       sug = {n: primeiroSlide.n, nota: score};
-      $("#sugestao").textContent =
-        `Sugestão: slide ${primeiroSlide.n} (${Math.round(score * 100)}%) · ${primeiroSlide.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
+      mostrarSugestao(primeiroSlide.n, score, primeiroSlide.texto);
       $("#irSugerido").disabled = false;
       if($("#auto").checked) irParaSlide(primeiroSlide.n);
     }
@@ -216,7 +228,7 @@ function sugerir(){
     const scoreFim = pontuarPalavras(jan, ultimoSlideLetra.fim);
     if(scoreFim >= 0.5){
       sug = {n: total, nota: scoreFim};
-      $("#sugestao").textContent = `Sugestão: slide ${total} (vazio final · ${Math.round(scoreFim * 100)}%)`;
+      mostrarSugestao(total, scoreFim, "Slide vazio no fim da música");
       $("#irSugerido").disabled = false;
 
       if($("#auto").checked && !timerFim){
@@ -238,8 +250,7 @@ function sugerir(){
   const scoreProx = pontuarPalavras(jan, prox.inicio);
   if(scoreProx >= 0.5){
     sug = {n: prox.n, nota: scoreProx};
-    $("#sugestao").textContent =
-      `Sugestão: slide ${prox.n} (${Math.round(scoreProx * 100)}%) · ${prox.texto.replace(/\s*\n\s*/g, " / ").slice(0, 65)}`;
+    mostrarSugestao(prox.n, scoreProx, prox.texto);
     $("#irSugerido").disabled = false;
 
     if($("#auto").checked){
@@ -282,3 +293,52 @@ $("#escuta").onclick = () => {
   if(ligado){ rec = criarReconhecimento(); rec.start(); }
   else{ if(rec) rec.stop(); $("#auto").checked = false; clearTimeout(timerFim); timerFim = null; }
 };
+// ---------- painel ao vivo: contador, marcas de slide e prévia da letra ----------
+let tickTotal = -1, tickAtual = -1;
+
+function desenharAoVivo(){
+  const e = estadoAtual;
+  const status = $("#liveStatus").textContent;
+  document.body.classList.toggle("offline", status === "Desconectado");
+  document.body.classList.toggle("conectado", !!cfg.token && status !== "Desconectado");
+  document.body.classList.toggle("no-ar", !!e);
+
+  const ticks = $("#ticks");
+  if(!e){
+    $("#contadorAtual").textContent = "–"; $("#contadorTotal").textContent = "–";
+    ticks.textContent = ""; tickTotal = -1; tickAtual = -1; $("#previa").hidden = true;
+    return;
+  }
+  const total = e.total_slides || 0, atual = e.slide_number || 0;
+  if(total !== tickTotal){
+    ticks.textContent = "";
+    for(let i = 0; i < total; i++) ticks.append(document.createElement("span"));
+    tickTotal = total;
+  }
+  [...ticks.children].forEach((s, i) => { s.className = i < atual - 1 ? "feito" : i === atual - 1 ? "agora" : ""; });
+
+  $("#contadorAtual").textContent = String(atual).padStart(2, "0");
+  $("#contadorTotal").textContent = String(total).padStart(2, "0");
+  if(atual !== tickAtual){
+    tickAtual = atual;
+    const num = $("#contadorAtual");
+    num.classList.remove("troca"); void num.offsetWidth; num.classList.add("troca");
+  }
+
+  const pronta = letra && letra.id === e.song_id && letra.slides.length;
+  $("#previa").hidden = !pronta;
+  if(pronta){
+    const cur = letra.slides.find(s => s.n === atual), nxt = letra.slides.find(s => s.n === atual + 1);
+    $("#previaAtual").textContent = cur ? cur.texto : "Sem letra neste slide";
+    $("#previaProximo").textContent = nxt ? nxt.texto : "Fim da música";
+  }
+}
+setInterval(desenharAoVivo, 300);
+
+// ---------- teclado (controle de apresentação também funciona) ----------
+document.addEventListener("keydown", ev => {
+  if(document.body.dataset.passo !== "3" || ev.repeat) return;
+  if(ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+  if(ev.key === "ArrowRight" || ev.key === "PageDown"){ ev.preventDefault(); $("#proximo").click(); }
+  else if(ev.key === "ArrowLeft" || ev.key === "PageUp"){ ev.preventDefault(); $("#anterior").click(); }
+});
