@@ -17,7 +17,7 @@ let indiceEscala = -1;
 
 // ---------- chamada ao Holyrics ----------
 async function holy(acao, corpo){
-  if(!cfg.token) throw new Error("Falta o token. Abra API Holyrics.");
+  if(!cfg.token) throw new Error("Falta o token. Toque em Conexão com o Holyrics.");
   let r;
   try{
     r = await fetch(`http://${HOST}:${cfg.porta || 8091}/api/${acao}?token=${encodeURIComponent(cfg.token)}`,
@@ -132,7 +132,7 @@ function atualizarFilaUI(){
   if(indiceEscala < 0){
     $("#filaPosicao").textContent = `Início da escala (1 de ${fila.length})`;
     $("#proximaNome").textContent = fila[0].nome;
-    $("#proximaMusica").textContent = "Projetar 1ª música →";
+    $("#proximaMusica").textContent = "Projetar 1ª música";
     return;
   }
 
@@ -140,11 +140,11 @@ function atualizarFilaUI(){
   if(proxIdx < fila.length){
     $("#filaPosicao").textContent = `Próxima da escala (${proxIdx + 1} de ${fila.length})`;
     $("#proximaNome").textContent = fila[proxIdx].nome;
-    $("#proximaMusica").textContent = `Próxima música (${proxIdx + 1}/${fila.length}) →`;
+    $("#proximaMusica").textContent = "Próxima música";
   }else{
     $("#filaPosicao").textContent = `Fim da escala (${fila.length} de ${fila.length})`;
     $("#proximaNome").textContent = "Última música da lista projetada";
-    $("#proximaMusica").textContent = "↺ Voltar à 1ª música da escala";
+    $("#proximaMusica").textContent = "Voltar à 1ª música";
   }
 }
 
@@ -186,7 +186,7 @@ function aviso(msg, tipo){
 async function atualizar(){
   if(!cfg.token){
     $("#nome").textContent = "Falta configurar";
-    $("#slide").textContent = "Clique em API Holyrics e informe o token.";
+    $("#slide").textContent = "Toque em Conexão com o Holyrics e informe o token.";
     $("#fimBox").hidden = true;
     return;
   }
@@ -201,7 +201,7 @@ async function atualizar(){
         $("#nome").textContent = `${ultimaMusica.name} (encerrada)`;
         $("#slide").textContent = "Os slides desta música terminaram.";
         $("#fimTexto").textContent = "A música saiu do telão. Deseja abrir do início?";
-        $("#voltarInicio").textContent = "↺ Voltar ao 1º slide";
+        $("#voltarInicio").textContent = "Voltar ao 1º slide";
         $("#fimBox").hidden = false;
       }else{
         $("#liveStatus").textContent = "No telão agora";
@@ -226,12 +226,12 @@ async function atualizar(){
 
     $("#liveStatus").textContent = noFim ? "Último slide" : "No telão agora";
     $("#nome").textContent = d.name;
-    $("#slide").textContent = total > 0 ? `Slide ${atual} de ${total}` : "";
+    $("#slide").textContent = "";
     $("#progresso").style.width = total > 0 ? (atual / total * 100) + "%" : "0";
 
     if(noFim && (d.song_id || (ultimaMusica && ultimaMusica.id))){
       $("#fimTexto").textContent = "Fim da música — você está no último slide.";
-      $("#voltarInicio").textContent = "↺ Voltar ao 1º slide";
+      $("#voltarInicio").textContent = "Voltar ao 1º slide";
       $("#fimBox").hidden = false;
     }else{
       $("#fimBox").hidden = true;
@@ -329,9 +329,13 @@ function desenhar(itens){
   for(const it of itens){
     const box = document.createElement("div"); box.className = "musica";
     const t = document.createElement("div"); t.className = "titulo";
-    t.textContent = `${it.numero}. ${it.titulo}`;
+    const num = document.createElement("span"); num.className = "num";
+    num.textContent = String(it.numero).padStart(2, "0");
+    const nome = document.createElement("span"); nome.className = "nome"; nome.textContent = it.titulo;
+    t.append(num, nome);
     const sub = document.createElement("div"); sub.className = "tom";
-    sub.textContent = [it.artista, it.tom && "Tom " + it.tom].filter(Boolean).join(" · ");
+    if(it.artista){ const ar = document.createElement("span"); ar.textContent = it.artista; sub.append(ar); }
+    if(it.tom){ const c = document.createElement("span"); c.className = "tom-chip"; c.textContent = "Tom " + it.tom; sub.append(c); }
     box.append(t, sub);
     for(const p of it.partes){
       if(!p.candidatos.length){
