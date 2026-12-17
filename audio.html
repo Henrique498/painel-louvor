@@ -1,51 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Teste de áudio · Paz e Vida</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header class="topo">
-    <div class="marca">
-      <div>
-        <h1>Teste de reconhecimento de áudio</h1>
-        <p>Só sugere o slide. Não muda nada no telão.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teste de áudio · Paz e Vida</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <div class="marca">
+        <img
+          src="logo_paz_e_vida_1600.png"
+          alt="Logo Igreja Paz e Vida"
+          class="selo-logo"
+        />
+        <div>
+          <h1>Teste de reconhecimento de áudio</h1>
+          <p>Só sugere o slide. Não muda nada no telão.</p>
+        </div>
       </div>
-    </div>
-    <a class="btn btn-sutil" href="index.html">Voltar ao painel</a>
-  </header>
+      <a class="btn btn-sutil" href="index.html">Voltar ao painel</a>
+    </header>
 
-  <main class="area estreita" style="margin-top:28px">
-    <section class="painel">
-      <div class="cab"><h2>Escuta</h2><span class="estado" id="estadoMic">Parado</span></div>
-      <p class="dica">Projete uma música no Holyrics, toque em Iniciar escuta e deixe o áudio chegar ao microfone.</p>
-      <button type="button" class="btn btn-ouro" id="iniciar">Iniciar escuta</button>
-    </section>
+    <main class="area estreita" style="margin-top: 28px">
+      <section class="painel">
+        <div class="cab">
+          <h2>Escuta</h2>
+          <span class="estado" id="estadoMic">Parado</span>
+        </div>
+        <p class="dica">
+          Projete uma música no Holyrics, toque em Iniciar escuta e deixe o
+          áudio chegar ao microfone.
+        </p>
+        <button type="button" class="btn btn-ouro" id="iniciar">
+          Iniciar escuta
+        </button>
+      </section>
 
-    <section class="painel">
-      <h2>Música no telão</h2>
-      <p id="musica" class="titulo">—</p>
-      <p id="contagem" class="dica"></p>
-    </section>
+      <section class="painel">
+        <h2>Música no telão</h2>
+        <p id="musica" class="titulo">—</p>
+        <p id="contagem" class="dica"></p>
+      </section>
 
-    <section class="painel">
-      <h2>O que o navegador ouviu</h2>
-      <p id="ouvido" class="ouvido"></p>
-    </section>
+      <section class="painel">
+        <h2>O que o navegador ouviu</h2>
+        <p id="ouvido" class="ouvido"></p>
+      </section>
 
-    <section class="painel">
-      <h2>Sugestão</h2>
-      <p id="sugestao" class="titulo">—</p>
-      <p id="trecho" class="dica"></p>
-      <p id="placar" class="dica"></p>
-    </section>
-  </main>
+      <section class="painel">
+        <h2>Sugestão</h2>
+        <p id="sugestao" class="titulo">—</p>
+        <p id="trecho" class="dica"></p>
+        <p id="placar" class="dica"></p>
+      </section>
+    </main>
 
-  <script src="audio.js"></script>
-</body>
+    <script src="audio.js"></script>
+  </body>
 </html>

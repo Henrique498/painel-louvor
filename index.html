@@ -1,146 +1,254 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel de projeção · Paz e Vida</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body data-passo="1">
-
-  <header class="topo">
-    <div class="marca">
-      <img src="logo_paz_e_vida_1600.png" alt="Logo Igreja Paz e Vida" class="selo-logo">
-      <div>
-        <h1>Painel de projeção</h1>
-        <p>Igreja Paz e Vida, Sede Regional Pirajussara</p>
-      </div>
-    </div>
-    <button type="button" class="btn btn-sutil" id="abrirCfg"><span class="luz" aria-hidden="true"></span>Conexão com o Holyrics</button>
-  </header>
-
-  <nav class="passos" aria-label="Etapas">
-    <button type="button" class="passo-btn" data-ir="1"><span class="passo-num">1</span><span class="passo-nome">Conexão e microfone</span></button>
-    <button type="button" class="passo-btn" data-ir="2"><span class="passo-num">2</span><span class="passo-nome">Escala</span></button>
-    <button type="button" class="passo-btn" data-ir="3"><span class="passo-num">3</span><span class="passo-nome">Ao vivo</span></button>
-  </nav>
-
-  <!-- Etapa 1 -->
-  <section class="painel passo passo1" id="cfg" hidden>
-    <h2>Conexão com o Holyrics</h2>
-    <p class="dica">O token fica salvo só neste navegador. Abra o painel no computador em que o Holyrics está aberto.</p>
-    <div class="campos">
-      <label class="campo">Token da API
-        <input id="token" type="password" autocomplete="off" placeholder="Cole o token gerado no Holyrics">
-      </label>
-      <label class="campo">Porta
-        <input id="porta" type="number" value="8091">
-      </label>
-    </div>
-    <button type="button" class="btn btn-ouro" id="salvarCfg">Salvar conexão</button>
-  </section>
-
-  <section class="painel passo passo1" id="micPanel">
-    <div class="cab"><h2>Microfone</h2><span class="estado" id="micEstado">Desligado</span></div>
-    <p class="dica">O painel só escuta para sugerir o slide. Nada é gravado.</p>
-    <div class="medidor" aria-hidden="true"><div id="medidorBarra"></div></div>
-    <p class="dica" id="micDica">Toque em Testar microfone e deixe o som da mesa chegar. A barra deve se mexer.</p>
-    <button type="button" class="btn btn-contorno" id="testarMic">Testar microfone</button>
-  </section>
-  <div class="passo passo1 avancar"><button type="button" class="btn btn-ouro" data-ir="2">Ir para a escala</button></div>
-
-  <main class="area">
-    <!-- Etapa 3: ao vivo -->
-    <section class="live-column passo passo3" aria-label="Controle ao vivo">
-      <div class="monitor">
-        <div class="tally"><span class="lampada" aria-hidden="true"></span><span id="liveStatus">No telão agora</span></div>
-
-        <div class="monitor-corpo">
-          <h2 id="nome">Conectando…</h2>
-          <p class="contador" aria-live="polite"><b id="contadorAtual">–</b><span class="barra-c">/</span><span id="contadorTotal">–</span></p>
-        </div>
-        <p id="slide" class="legenda"></p>
-
-        <div class="previa" id="previa" hidden>
-          <p class="previa-atual" id="previaAtual"></p>
-          <p class="previa-prox"><span class="rotulo">Em seguida</span><span id="previaProximo"></span></p>
-        </div>
-
-        <div class="ticks" id="ticks" aria-hidden="true"></div>
-        <div class="oculto" aria-hidden="true"><div id="progresso"></div></div>
-
-        <div id="fimBox" class="fim" hidden>
-          <p id="fimTexto">Você chegou ao último slide desta música.</p>
-          <button type="button" class="btn btn-contorno-ouro" id="voltarInicio">Voltar ao 1º slide</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Painel de projeção · Paz e Vida</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-passo="1">
+    <header class="topo">
+      <div class="marca">
+        <img
+          src="logo_paz_e_vida_1600.png"
+          alt="Logo Igreja Paz e Vida"
+          class="selo-logo"
+        />
+        <div>
+          <h1>Painel de projeção</h1>
+          <p>Igreja Paz e Vida, Sede Regional Pirajussara</p>
         </div>
       </div>
+      <button type="button" class="btn btn-sutil" id="abrirCfg">
+        <span class="luz" aria-hidden="true"></span>Conexão com o Holyrics
+      </button>
+    </header>
 
-      <div class="comandos">
-        <button type="button" class="btn-voltar" id="anterior">Anterior</button>
-        <button type="button" class="btn-avancar" id="proximo">Próximo slide</button>
-      </div>
-      <p class="atalhos">No teclado: <kbd>←</kbd> <kbd>→</kbd> ou <kbd>PageUp</kbd> <kbd>PageDown</kbd></p>
+    <nav class="passos" aria-label="Etapas">
+      <button type="button" class="passo-btn" data-ir="1">
+        <span class="passo-num">1</span
+        ><span class="passo-nome">Conexão e microfone</span>
+      </button>
+      <button type="button" class="passo-btn" data-ir="2">
+        <span class="passo-num">2</span><span class="passo-nome">Escala</span>
+      </button>
+      <button type="button" class="passo-btn" data-ir="3">
+        <span class="passo-num">3</span><span class="passo-nome">Ao vivo</span>
+      </button>
+    </nav>
 
-      <div id="filaBox" class="fila" hidden>
-        <div class="fila-info">
-          <span id="filaPosicao" class="fila-pos">Próxima da escala</span>
-          <strong id="proximaNome">—</strong>
-        </div>
-        <button type="button" class="btn btn-contorno" id="proximaMusica">Próxima música</button>
-      </div>
-
-      <section class="painel escuta">
-        <div class="cab"><h2>Escuta</h2><span class="estado" id="audioEstado">Parada</span></div>
-        <p class="ouvido" id="ouvido"></p>
-        <div class="sugestao" id="sugestao"></div>
-        <div class="acoes-linha">
-          <button type="button" class="btn btn-contorno" id="escuta">Iniciar escuta</button>
-          <button type="button" class="btn btn-contorno-ouro" id="irSugerido" disabled>Ir para o slide sugerido</button>
-        </div>
-        <label class="chave">
-          <input type="checkbox" id="auto">
-          <span>Passar slides sozinho<small>Em teste. Ligue só no ensaio.</small></span>
+    <!-- Etapa 1 -->
+    <section class="painel passo passo1" id="cfg" hidden>
+      <h2>Conexão com o Holyrics</h2>
+      <p class="dica">
+        O token fica salvo só neste navegador. Abra o painel no computador em
+        que o Holyrics está aberto.
+      </p>
+      <div class="campos">
+        <label class="campo"
+          >Token da API
+          <input
+            id="token"
+            type="password"
+            autocomplete="off"
+            placeholder="Cole o token gerado no Holyrics"
+          />
         </label>
-      </section>
+        <label class="campo"
+          >Porta
+          <input id="porta" type="number" value="8091" />
+        </label>
+      </div>
+      <button type="button" class="btn btn-ouro" id="salvarCfg">
+        Salvar conexão
+      </button>
     </section>
 
-    <!-- Etapas 2 e 3: escala -->
-    <section class="painel roteiro passo passo2 passo3" aria-label="Escala do culto">
-      <div class="cab"><h2>Escala do culto</h2></div>
+    <section class="painel passo passo1" id="micPanel">
+      <div class="cab">
+        <h2>Microfone</h2>
+        <span class="estado" id="micEstado">Desligado</span>
+      </div>
+      <p class="dica">
+        O painel só escuta para sugerir o slide. Nada é gravado.
+      </p>
+      <div class="medidor" aria-hidden="true">
+        <div id="medidorBarra"></div>
+      </div>
+      <p class="dica" id="micDica">
+        Toque em Testar microfone e deixe o som da mesa chegar. A barra deve se
+        mexer.
+      </p>
+      <button type="button" class="btn btn-contorno" id="testarMic">
+        Testar microfone
+      </button>
+    </section>
+    <div class="passo passo1 avancar">
+      <button type="button" class="btn btn-ouro" data-ir="2">
+        Ir para a escala
+      </button>
+    </div>
 
-      <div class="edicao">
-        <p class="dica">No LouveApp, abra Compartilhar escala, escolha Texto e toque em Copiar.</p>
-        <textarea id="texto" rows="5" placeholder="A escala copiada aparece aqui."></textarea>
-        <div class="acoes-linha">
-          <button type="button" class="btn btn-ouro" id="colarEscala">Colar e ler a escala</button>
-          <button type="button" class="btn btn-contorno" id="ler">Ler escala</button>
+    <main class="area">
+      <!-- Etapa 3: ao vivo -->
+      <section class="live-column passo passo3" aria-label="Controle ao vivo">
+        <div class="monitor">
+          <div class="tally">
+            <span class="lampada" aria-hidden="true"></span
+            ><span id="liveStatus">No telão agora</span>
+          </div>
+
+          <div class="monitor-corpo">
+            <h2 id="nome">Conectando…</h2>
+            <p class="contador" aria-live="polite">
+              <b id="contadorAtual">–</b><span class="barra-c">/</span
+              ><span id="contadorTotal">–</span>
+            </p>
+          </div>
+          <p id="slide" class="legenda"></p>
+
+          <div class="previa" id="previa" hidden>
+            <p class="previa-atual" id="previaAtual"></p>
+            <p class="previa-prox">
+              <span class="rotulo">Em seguida</span
+              ><span id="previaProximo"></span>
+            </p>
+          </div>
+
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+          <div class="oculto" aria-hidden="true">
+            <div id="progresso"></div>
+          </div>
+
+          <div id="fimBox" class="fim" hidden>
+            <p id="fimTexto">Você chegou ao último slide desta música.</p>
+            <button
+              type="button"
+              class="btn btn-contorno-ouro"
+              id="voltarInicio"
+            >
+              Voltar ao 1º slide
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div id="faltam" class="faltam" hidden>
-        <strong>Faltam no Holyrics</strong>
-        <p>Procure cada uma com Ctrl+Shift+H no Holyrics, importe e leia a escala de novo.</p>
-        <div id="faltamLista"></div>
-      </div>
+        <div class="comandos">
+          <button type="button" class="btn-voltar" id="anterior">
+            Anterior
+          </button>
+          <button type="button" class="btn-avancar" id="proximo">
+            Próximo slide
+          </button>
+        </div>
+        <p class="atalhos">
+          No teclado: <kbd>←</kbd> <kbd>→</kbd> ou <kbd>PageUp</kbd>
+          <kbd>PageDown</kbd>
+        </p>
 
-      <div id="lista" class="lista"></div>
+        <div id="filaBox" class="fila" hidden>
+          <div class="fila-info">
+            <span id="filaPosicao" class="fila-pos">Próxima da escala</span>
+            <strong id="proximaNome">—</strong>
+          </div>
+          <button type="button" class="btn btn-contorno" id="proximaMusica">
+            Próxima música
+          </button>
+        </div>
 
-      <div id="acoes" class="edicao" hidden>
-        <button type="button" class="btn btn-contorno" id="addtudo">Adicionar tudo à playlist</button>
-      </div>
-    </section>
-  </main>
-  <div class="passo passo2 avancar"><button type="button" class="btn btn-ouro" data-ir="3">Ir para o ao vivo</button></div>
+        <section class="painel escuta">
+          <div class="cab">
+            <h2>Escuta</h2>
+            <span class="estado" id="audioEstado">Parada</span>
+          </div>
+          <p class="ouvido" id="ouvido"></p>
+          <div class="sugestao" id="sugestao"></div>
+          <div class="acoes-linha">
+            <button type="button" class="btn btn-contorno" id="escuta">
+              Iniciar escuta
+            </button>
+            <button
+              type="button"
+              class="btn btn-contorno-ouro"
+              id="irSugerido"
+              disabled
+            >
+              Ir para o slide sugerido
+            </button>
+          </div>
+          <label class="chave">
+            <input type="checkbox" id="auto" />
+            <span
+              >Passar slides sozinho<small
+                >Em teste. Ligue só no ensaio.</small
+              ></span
+            >
+          </label>
+        </section>
+      </section>
 
-  <div id="aviso" role="status" aria-live="polite"></div>
+      <!-- Etapas 2 e 3: escala -->
+      <section
+        class="painel roteiro passo passo2 passo3"
+        aria-label="Escala do culto"
+      >
+        <div class="cab"><h2>Escala do culto</h2></div>
 
-  <script src="app.js?v=5"></script>
-  <script src="fluxo.js?v=2"></script>
-</body>
+        <div class="edicao">
+          <p class="dica">
+            No LouveApp, abra Compartilhar escala, escolha Texto e toque em
+            Copiar.
+          </p>
+          <textarea
+            id="texto"
+            rows="5"
+            placeholder="A escala copiada aparece aqui."
+          ></textarea>
+          <div class="acoes-linha">
+            <button type="button" class="btn btn-ouro" id="colarEscala">
+              Colar e ler a escala
+            </button>
+            <button type="button" class="btn btn-contorno" id="ler">
+              Ler escala
+            </button>
+          </div>
+        </div>
+
+        <div id="faltam" class="faltam" hidden>
+          <strong>Faltam no Holyrics</strong>
+          <p>
+            Procure cada uma com Ctrl+Shift+H no Holyrics, importe e leia a
+            escala de novo.
+          </p>
+          <div id="faltamLista"></div>
+        </div>
+
+        <div id="lista" class="lista"></div>
+
+        <div id="acoes" class="edicao" hidden>
+          <button type="button" class="btn btn-contorno" id="addtudo">
+            Adicionar tudo à playlist
+          </button>
+        </div>
+      </section>
+    </main>
+    <div class="passo passo2 avancar">
+      <button type="button" class="btn btn-ouro" data-ir="3">
+        Ir para o ao vivo
+      </button>
+    </div>
+
+    <div id="aviso" role="status" aria-live="polite"></div>
+
+    <script src="app.js?v=5"></script>
+    <script src="fluxo.js?v=2"></script>
+  </body>
 </html>
